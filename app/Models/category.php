@@ -14,6 +14,6 @@ class category extends Model
 
     public function links()
     {
-    return $this->hasMany(Link::class);
+    return $this->hasMany(link::class);
     }
 }
