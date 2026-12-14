@@ -3,16 +3,16 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Category;
-use App\Models\Link;
+use App\Models\category;
+use App\Models\link;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $categories = Category::where('user_id', auth()->id())->get();
+        $categories = category::where('user_id', auth()->id())->get();
 
-        $links = Link::with('category', 'tags')
+        $links = link::with('category', 'tags')
             ->where('user_id', auth()->id())
             ->when($request->search, function ($q) use ($request) {
                 $q->where('title', 'like', '%' . $request->search . '%');
