@@ -12,7 +12,7 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $categories = category::latest()->get();
+        $categories = category::where('user_id', auth()->id())->latest()->get();
         return view('categories.index', compact('categories'));
     }
 
@@ -29,17 +29,17 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
-    $request->validate([
-        'name' => 'required|string|max:255',
-    ]);
+        $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
 
-    Category::create([
-        'name' => $request->name,
-        'user_id' => auth()->id(), // 👈 الحل هنا
-    ]);
+        category::create([
+            'name' => $request->name,
+            'user_id' => auth()->id(),
+        ]);
 
-    return redirect()->route('categories.index')
-        ->with('success', 'Category created successfully');
+        return redirect()->route('categories.index')
+            ->with('success', 'Category created successfully');
     }
 
     /**
@@ -55,6 +55,8 @@ class CategoryController extends Controller
      */
     public function edit(category $category)
     {
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
         return view('categories.edit', compact('category'));
     }
 
@@ -63,12 +65,14 @@ class CategoryController extends Controller
      */
     public function update(Request $request, category $category)
     {
-        $request->validate([
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
         ]);
 
-        $category->update($request->all());
+        $category->update($validated);
 
         return redirect()->route('categories.index')
             ->with('success', 'Category updated successfully.');
@@ -79,6 +83,8 @@ class CategoryController extends Controller
      */
     public function destroy(category $category)
     {
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
         $category->delete();
 
         return redirect()->route('categories.index')
