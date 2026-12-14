@@ -2,90 +2,72 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\category;
+use App\Models\link;
 use Illuminate\Http\Request;
-use App\Models\Link;
-use App\Models\Category;
+use Illuminate\Validation\Rule;
 
 class linkcontroller extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        $links = Link::with('category')->get();
+        $links = link::with('category')->where('user_id', auth()->id())->get();
+
         return view('links.index', compact('links'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $categories = Category::all();
+        $categories = category::where('user_id', auth()->id())->get();
+
         return view('links.create', compact('categories'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-    $request->validate([
-        'title' => 'required|string|max:255',
-        'url' => 'required|url',
-        'category_id' => 'required|exists:categories,id',
-    ]);
+        link::create($this->validatedLink($request) + ['user_id' => auth()->id()]);
 
-    Link::create([
-        'title' => $request->title,
-        'url' => $request->url,
-        'category_id' => $request->category_id,
-        'user_id' => auth()->id(), // 👈 مهم بزاف
-    ]);
-
-    return redirect()->route('links.index')
-        ->with('success', 'Link created successfully.');
+        return redirect()->route('links.index')->with('success', 'Link created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
-        $categories = Category::all();
+        $link = $this->ownedLink($id);
+        $categories = category::where('user_id', auth()->id())->get();
+
         return view('links.edit', compact('link', 'categories'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'url' => 'required|url',
-            'category_id' => 'required|exists:categories,id',
-        ]);
+        $link = $this->ownedLink($id);
+        $link->update($this->validatedLink($request));
 
-        $link->update($request->all());
         return redirect()->route('links.index')->with('success', 'Link updated successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
-        $link->delete();
+        $this->ownedLink($id)->delete();
+
         return redirect()->route('links.index')->with('success', 'Link deleted successfully.');
+    }
+
+    private function ownedLink(string $id): link
+    {
+        return link::where('user_id', auth()->id())->findOrFail($id);
+    }
+
+    private function validatedLink(Request $request): array
+    {
+        return $request->validate([
+            'title' => 'required|string|max:255',
+            'url' => 'required|url:http,https|max:255',
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where('user_id', auth()->id()),
+            ],
+        ]);
     }
 }
