@@ -1,45 +1,31 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl">Categories</h2>
-    </x-slot>
-
-    <div class="p-6">
-        <a href="{{ route('categories.create') }}"
-            class="inline-block mb-4 bg-indigo-600 hover:bg-indigo-700 text-black font-semibold px-4 py-2 rounded shadow">
-                + New Category
-        </a>
-
-        @if(session('success'))
-            <div class="mt-4 text-green-600">
-                {{ session('success') }}
-            </div>
-        @endif
-
-        <table class="mt-6 w-full border">
-            <tr class="bg-gray-200">
-                <th class="p-2">Name</th>
-                <th class="p-2">Actions</th>
-            </tr>
-
-            @foreach($categories as $category)
-            <tr>
-                <td class="p-2">{{ $category->name }}</td>
-                <td class="p-2">
-                    <a href="{{ route('categories.edit', $category) }}"
-                       class="text-blue-500">Edit</a>
-
-                    <form action="{{ route('categories.destroy', $category) }}"
-                          method="POST" class="inline">
-                        @csrf
-                        @method('DELETE')
-                        <button class="text-red-500 ml-2"
-                                onclick="return confirm('Delete?')">
-                            Delete
-                        </button>
-                    </form>
-                </td>
-            </tr>
-            @endforeach
-        </table>
-    </div>
-</x-app-layout>
+@extends('layouts.app')
+@section('title','Organisation')
+@section('content')
+<h1>Organisation</h1>
+<div class="split">
+<section><h2>Dossiers</h2>
+@forelse($categories as $item)
+<div class="line tools"><a href="{{ route('dashboard',['category'=>$item->id]) }}">{{ $item->name }} · {{ $item->links_count }}</a>
+@if(!config('odin.demo'))<a href="{{ route('categories.edit',$item) }}">Modifier</a>@endif</div>
+@empty<p>Aucun dossier.</p>@endforelse
+@if(!config('odin.demo'))<a class="button" href="{{ route('categories.create') }}">Nouveau dossier</a>@endif
+</section>
+<section><h2>Étiquettes</h2>
+@forelse($tags as $item)
+<div class="line tools"><a href="{{ route('dashboard',['tag'=>$item->id]) }}">#{{ $item->name }}</a>
+@if(!config('odin.demo'))
+<form method="post" action="{{ route('tags.destroy',$item) }}" onsubmit="return confirm('Retirer cette étiquette de tous vos liens ?')">@csrf @method('DELETE')<button class="plain">Supprimer</button></form>
+@endif
+</div>
+@empty<p>Aucune étiquette.</p>@endforelse
+@if(!config('odin.demo'))
+<form method="post" action="{{ route('tags.store') }}" class="grid">@csrf<label>Nouvelle étiquette<input name="name" required maxlength="80"></label><button>Ajouter</button></form>
+@endif
+</section></div>
+<section><h2>Transfert de bibliothèque</h2>
+<a href="{{ route('links.export') }}">Télécharger le fichier JSON</a>
+@if(!config('odin.demo'))
+<form method="post" action="{{ route('links.import') }}" enctype="multipart/form-data" class="grid">@csrf
+<label>Fichier Odin · 500 liens et 2 Mo maximum<input required type="file" name="file" accept=".json"></label><button>Importer sans remplacer les liens existants</button></form>
+@endif</section>
+@endsection

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\category;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
@@ -12,8 +13,10 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $categories = category::latest()->get();
-        return view('categories.index', compact('categories'));
+        $categories = category::where('user_id', auth()->id())->withCount('links')->latest()->get();
+        $tags = Tag::where('user_id', auth()->id())->orderBy('name')->get();
+
+        return view('categories.index', compact('categories', 'tags'));
     }
 
     /**
@@ -29,17 +32,17 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
-    $request->validate([
-        'name' => 'required|string|max:255',
-    ]);
+        $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
 
-    Category::create([
-        'name' => $request->name,
-        'user_id' => auth()->id(), // 👈 الحل هنا
-    ]);
+        category::create([
+            'name' => $request->name,
+            'user_id' => auth()->id(),
+        ]);
 
-    return redirect()->route('categories.index')
-        ->with('success', 'Category created successfully');
+        return redirect()->route('categories.index')
+            ->with('success', 'Dossier créé.');
     }
 
     /**
@@ -55,7 +58,9 @@ class CategoryController extends Controller
      */
     public function edit(category $category)
     {
-        return view('categories.edit', compact('category'));
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
+        return view('categories.create', compact('category'));
     }
 
     /**
@@ -63,15 +68,17 @@ class CategoryController extends Controller
      */
     public function update(Request $request, category $category)
     {
-        $request->validate([
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
         ]);
 
-        $category->update($request->all());
+        $category->update($validated);
 
         return redirect()->route('categories.index')
-            ->with('success', 'Category updated successfully.');
+            ->with('success', 'Dossier mis à jour.');
     }
 
     /**
@@ -79,9 +86,14 @@ class CategoryController extends Controller
      */
     public function destroy(category $category)
     {
+        abort_unless((int) $category->user_id === (int) auth()->id(), 404);
+
+        if ($category->links()->exists()) {
+            return back()->withErrors(['name' => 'Déplacez les liens avant de supprimer ce dossier.']);
+        }
         $category->delete();
 
         return redirect()->route('categories.index')
-            ->with('success', 'Category deleted successfully.');
+            ->with('success', 'Dossier supprimé.');
     }
 }

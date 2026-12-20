@@ -1,0 +1,47 @@
+services:
+  demo:
+    build: .
+    ports: ["127.0.0.1:8097:80"]
+    environment:
+      ODIN_DEMO: "true"
+      APP_URL: http://localhost:8097
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(file_get_contents('http://localhost/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  app:
+    profiles: [persistent]
+    build: .
+    ports: ["127.0.0.1:8098:80"]
+    env_file: .env
+    environment:
+      ODIN_DEMO: "false"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: odin
+      DB_DATABASE: odin
+      DB_PASSWORD: ${DB_PASSWORD:-}
+    volumes:
+      - sessions:/var/www/html/storage/framework/sessions
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    profiles: [persistent]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: odin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin"]
+      interval: 5s
+      retries: 10
+volumes:
+  pg:
+  sessions:

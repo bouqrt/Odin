@@ -1,59 +1,54 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Odin
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Bibliothèque personnelle de [Bouchra El Qartit](https://github.com/bouqrt). Conserver des liens utiles, les annoter et retrouver une ressource par dossier, étiquette, domaine ou mot du titre.
 
-## About Laravel
+![Odin en mode sombre](docs/screenshots/bibliotheque-1440.png)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Explorer
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Lancer `docker compose up --build demo` et ouvrir [la démo locale](http://localhost:8097). Choisir **Découvrir la démo** pour explorer 16 liens, quatre dossiers et quatre étiquettes sans inscription. La démonstration est en lecture seule et l’ouverture des liens mène aux sites externes. Adresse publique en attente de validation.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+[Liste en mode clair](docs/screenshots/liste-1440.png) · [Mobile](docs/screenshots/bibliotheque-375.png) · [Organisation](docs/screenshots/organisation-1440.png) · [Ajout en mode local](docs/screenshots/ajout-1440.png)
 
-## Learning Laravel
+## Fonctionnalités
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Recherche multicritère, favoris, affichage en grille ou en liste, pagination, compteurs personnels et thème persistant. Dans Organisation, exporter la bibliothèque au format JSON. Pour la réimporter dans un compte personnel, utiliser un fichier de 2 Mo maximum et 500 entrées au plus. Les URL déjà présentes restent inchangées.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Architecture
 
-## Laravel Sponsors
+Laravel 12, Blade, PHP 8.4+, Eloquent, Vite et Pest. La session et le middleware de statut contrôlent l’accès. Les recherches restent limitées au propriétaire. Un utilisateur possède des dossiers, des liens et des étiquettes. Chaque lien appartient à un dossier et la table link_tag représente les associations multiples. Le contrôleur valide les identifiants et limite les URL à HTTP et HTTPS.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Le commit de fusion 8901238 réunit les tags de Larabookmark et les contrôles d’accès de fix/php-maintenance. La migration suivante ajoute les notes et les favoris.
 
-### Premium Partners
+## Installation
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Avec Composer 2, Node 22 et PHP avec PDO SQLite, préparer une base locale.
 
-## Contributing
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Dans .env définir DB_CONNECTION=sqlite, enlever la ligne DB_DATABASE et conserver ODIN_DEMO=false. Créer un compte, un dossier et des liens après le démarrage.
 
-## Code of Conduct
+```sh
+php artisan migrate
+npm ci
+npm run build
+php vendor/bin/pest
+composer audit
+npm audit
+php artisan serve
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Le conteneur de démo configure ODIN_DEMO=true, utilise SQLite sur database/demo.sqlite et exécute DemoSeeder. Ne pas alimenter la démonstration avec des données personnelles.
 
-## Security Vulnerabilities
+## Déploiement
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Pour la démo, importer render.yaml depuis la branche de modernisation sur Render, vérifier le plan gratuit et tester /up. Pour une installation persistante, renseigner .env avec APP_KEY, APP_URL, DB_PASSWORD et le serveur SMTP. Lancer `docker compose --profile persistent up --build app`, protéger le port 8098 derrière un proxy HTTPS, activer les cookies sécurisés et sauvegarder PostgreSQL.
 
-## License
+Perspectives de développement : extension de navigateur, import HTML, détection de doublons après normalisation et historique des modifications.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[Guide d’entretien](docs/INTERVIEW_GUIDE.md)
