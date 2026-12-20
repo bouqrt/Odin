@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\category;
 use App\Models\link;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,7 @@ class linkcontroller extends Controller
 {
     public function index()
     {
-        $links = link::with('category')->where('user_id', auth()->id())->get();
+        $links = link::with(['category','tags'])->where('user_id', auth()->id())->get();
 
         return view('links.index', compact('links'));
     }
@@ -20,12 +21,15 @@ class linkcontroller extends Controller
     {
         $categories = category::where('user_id', auth()->id())->get();
 
-        return view('links.create', compact('categories'));
+        $tags = Tag::where('user_id', auth()->id())->get();
+        return view('links.create', compact('categories', 'tags'));
     }
 
     public function store(Request $request)
     {
-        link::create($this->validatedLink($request) + ['user_id' => auth()->id()]);
+        $data = $this->validatedLink($request);
+        $link = link::create([...$data, 'user_id'=>auth()->id()]);
+        $link->tags()->sync($data['tags'] ?? []);
 
         return redirect()->route('links.index')->with('success', 'Link created successfully.');
     }
@@ -63,6 +67,8 @@ class linkcontroller extends Controller
         return $request->validate([
             'title' => 'required|string|max:255',
             'url' => 'required|url:http,https|max:255',
+            'tags' => 'nullable|array|max:20',
+            'tags.*' => ['integer','distinct',Rule::exists('tags','id')->where('user_id',auth()->id())],
             'category_id' => [
                 'required',
                 'integer',
