@@ -1,56 +1,26 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Add Link
-        </h2>
-    </x-slot>
-
-    <div class="p-6 max-w-xl">
-        <form action="{{ route('links.store') }}" method="POST">
-            @csrf
-
-            <div class="mb-4">
-                <label class="block font-medium mb-1">Title</label>
-                <input type="text" name="title"
-                       class="w-full border rounded px-3 py-2"
-                       required>
-            </div>
-
-            <div class="mb-4">
-                <label class="block font-medium mb-1">URL</label>
-                <input type="url" name="url"
-                       class="w-full border rounded px-3 py-2"
-                       required>
-            </div>
-
-            <div class="mb-4">
-                <label class="block font-medium mb-1">Category</label>
-                <select name="category_id"
-                        class="w-full border rounded px-3 py-2"
-                        required>
-                    <option value="">-- Select Category --</option>
-
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}">
-                            {{ $category->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="mt-4">
-                <label class="block">Tags</label>
-                <select name="tags[]" multiple class="w-full border p-2">
-                    @foreach($tags as $tag)
-                        <option value="{{ $tag->id }}">{{ $tag->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <button class="bg-blue-500 text-white px-4 py-2 rounded">
-                Save
-            </button>
-            
-        </form>
-    </div>
-</x-app-layout>
+@extends('layouts.app')
+@section('title',$link->exists?'Modifier un lien':'Ajouter un lien')
+@section('content')
+<div class="narrow"><h1>@yield('title')</h1>
+@if($categories->isEmpty())
+<p>Créez un dossier pour ranger vos liens.</p><a href="{{ route('categories.create') }}">Créer mon premier dossier</a>
+@else
+<section><form method="post" class="grid" action="{{ $link->exists?route('links.update',$link):route('links.store') }}">@csrf
+@if($link->exists) @method('PUT') @endif
+<label>Titre<input required name="title" maxlength="255" value="{{ old('title',$link->title) }}"></label>
+<label>Adresse web<input type="url" required name="url" maxlength="255" value="{{ old('url',$link->url) }}"></label>
+<label>Note<textarea name="description" maxlength="1500">{{ old('description',$link->description) }}</textarea></label>
+<label>Dossier<select name="category_id">@foreach($categories as $item)<option value="{{ $item->id }}" @selected(old('category_id',$link->category_id)==$item->id)>{{ $item->name }}</option>@endforeach</select></label>
+<fieldset><legend>Étiquettes</legend>
+@forelse($tags as $tag)
+<label class="check"><input type="checkbox" value="{{ $tag->id }}" name="tags[]" @checked(in_array($tag->id,(array)old('tags',$link->tags->modelKeys())))>{{ $tag->name }}</label>
+@empty<a href="{{ route('categories.index') }}">Créer une étiquette</a>@endforelse
+</fieldset>
+<label class="check"><input type="checkbox" name="favorite" value="1" @checked(old('favorite',$link->favorite))> Favori</label>
+<button>Enregistrer</button>
+</form></section>
+@if($link->exists)
+<form method="post" action="{{ route('links.destroy',$link) }}" onsubmit="return confirm('Supprimer ce lien ?')">@csrf @method('DELETE')<button class="plain">Supprimer ce lien</button></form>
+@endif
+@endif</div>
+@endsection

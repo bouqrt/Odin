@@ -10,11 +10,11 @@ class link extends Model
     use HasFactory;
 
     protected $fillable = [
-        'title', 
-        'url', 
-        'description', 
+        'favorite', 'title',
+        'url',
+        'description',
         'category_id',
-        'user_id'
+        'user_id',
     ];
 
     public function category()

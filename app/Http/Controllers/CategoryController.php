@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\category;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
@@ -12,8 +13,10 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $categories = category::where('user_id', auth()->id())->latest()->get();
-        return view('categories.index', compact('categories'));
+        $categories = category::where('user_id', auth()->id())->withCount('links')->latest()->get();
+        $tags = Tag::where('user_id', auth()->id())->orderBy('name')->get();
+
+        return view('categories.index', compact('categories', 'tags'));
     }
 
     /**
@@ -39,7 +42,7 @@ class CategoryController extends Controller
         ]);
 
         return redirect()->route('categories.index')
-            ->with('success', 'Category created successfully');
+            ->with('success', 'Dossier créé.');
     }
 
     /**
@@ -57,7 +60,7 @@ class CategoryController extends Controller
     {
         abort_unless((int) $category->user_id === (int) auth()->id(), 404);
 
-        return view('categories.edit', compact('category'));
+        return view('categories.create', compact('category'));
     }
 
     /**
@@ -75,7 +78,7 @@ class CategoryController extends Controller
         $category->update($validated);
 
         return redirect()->route('categories.index')
-            ->with('success', 'Category updated successfully.');
+            ->with('success', 'Dossier mis à jour.');
     }
 
     /**
@@ -85,9 +88,12 @@ class CategoryController extends Controller
     {
         abort_unless((int) $category->user_id === (int) auth()->id(), 404);
 
+        if ($category->links()->exists()) {
+            return back()->withErrors(['name' => 'Déplacez les liens avant de supprimer ce dossier.']);
+        }
         $category->delete();
 
         return redirect()->route('categories.index')
-            ->with('success', 'Category deleted successfully.');
+            ->with('success', 'Dossier supprimé.');
     }
 }
